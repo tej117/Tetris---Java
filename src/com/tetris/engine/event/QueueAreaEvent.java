@@ -12,23 +12,23 @@
 
 package com.tetris.engine.event;
 
-import com.tetris.engine.model.tetrominoes.Tetrominoe;
+import com.tetris.engine.model.tetrominoes.Tetromino;
 
 /** QueueAreaEvent Class -- GameEvent for QueueArea */
 public class QueueAreaEvent extends GameEvent {
 
     //Initialize Variables
-    private final Tetrominoe queueBlock;
+    private final BlockSnapshot queueBlock;
     private final boolean removeBlock;
 
     /** CONSTRUCTORS */
-    public QueueAreaEvent(Tetrominoe queueBlock, boolean removeBlock) {
-        this.queueBlock = queueBlock;
+    public QueueAreaEvent(Tetromino queueBlock, boolean removeBlock) {
+        this.queueBlock = new BlockSnapshot(queueBlock);
         this.removeBlock = removeBlock;
     }
 
     /** GETTER METHODS */
-    public Tetrominoe getBlock() {
+    public BlockSnapshot getBlock() {
         return this.queueBlock;
     }
     public boolean getRemoveBlock() {

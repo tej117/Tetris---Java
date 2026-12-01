@@ -3,6 +3,7 @@
  *
  * Author:      Simran Cheema
  * Date:        Summer 2023
+ * Updated:     Winter 2026
  *
  * Summary of File:
  *      This file contains information regarding the Tetris grid (the playing field). Collisions, background blocks,
@@ -12,50 +13,44 @@
 
 package com.tetris.engine.model.board;
 
-import com.tetris.engine.model.tetrominoes.Tetrominoe;
-import com.tetris.engine.model.tetrominoes.TetrominoeProperties;
+import com.tetris.engine.model.tetrominoes.Rotation;
+import com.tetris.engine.model.tetrominoes.Tetromino;
+import com.tetris.engine.model.tetrominoes.Tetromino.ShapeType;
+import com.tetris.engine.model.tetrominoes.TetrominoProperties;
 
-import java.awt.*;
-
-/** Board Class -- Create a Tetris Block */
+/** Board Class -- The Tetris grid (playing field) which keeps track of the blocks that have landed */
 public class Board {
 
     //Initialize Variables
     private final int gridColumns = 10;
-    private final int gridCellSize;
-    private final int gridRows;
-    private final Color[][] background;
+    private final int gridRows = 20;
+    private final ShapeType[][] background;
 
     /** CONSTRUCTOR */
-    public Board (final int panelWidth, final int panelHeight) {
-        this.gridCellSize = panelWidth / gridColumns;
-        this.gridRows = panelHeight/gridCellSize;
-        this.background = new Color[gridRows][gridColumns];
+    public Board () {
+        this.background = new ShapeType[gridRows][gridColumns];
     }
 
     /** GETTER METHODS */
-    public int getGridCellSize() {
-        return this.gridCellSize;
-    }
     public int getGridRows() {
         return this.gridRows;
     }
     public int getGridColumns() {
         return this.gridColumns;
     }
-    public Color getBackgroundColor(int row, int column) {
+    public ShapeType getBackgroundShape(int row, int column) {
         return this.background[row][column];
     }
 
     /** SETTER METHODS */
-    public void setBackgroundColor(Color color, int row, int column) {
-        background[row][column] = color;
+    public void setBackgroundShape(ShapeType shape, int row, int column) {
+        background[row][column] = shape;
     }
 
     /** Description: Detect collision when moving to new coordinates. Return True if Collision. */
-    public boolean checkBlockCollision(TetrominoeProperties tp, int newX, int newY) {
+    public boolean checkBlockCollision(TetrominoProperties tp, int newX, int newY) {
 
-        //Check to see if rotating a block collides with other blocks
+        //Check to see if the block would collide with the walls, the floor or other blocks at the new position
         int [][] coords = tp.getCoords();
         int h = tp.getPointY()+tp.getHeight();
         int w = tp.getPointX()+tp.getWidth();
@@ -68,8 +63,8 @@ public class Board {
                 if (coords[r][c] == 1) {
                     //Block Collision
                     if ((xPos + c >= 0 && xPos + c < this.getGridColumns()) &&
-                            yPos + r > 0 && yPos + r < this.getGridRows()) {
-                        if (this.getBackgroundColor(r + yPos, c + xPos)!= null) {
+                            yPos + r >= 0 && yPos + r < this.getGridRows()) {
+                        if (this.getBackgroundShape(r + yPos, c + xPos)!= null) {
                             //System.out.println("Block Collision");
                             return true;
                         }
@@ -90,8 +85,58 @@ public class Board {
         return false;
     }
 
+    /** Description: Try to rotate a block. The basic rotation is tried first, then each of the wall kick offsets
+     *               (the block can get moved a little if a wall kick is used).
+     *  Return: True  - If the block was rotated
+     *          False - If there is no room to rotate
+     */
+    public boolean tryRotate(Tetromino block, Rotation direction) {
+        int nextRotation = block.getNextRotation(direction);
+
+        //Grab the block properties of the nextRotation without having to rotate the block
+        TetrominoProperties rotatedBlock = block.getTP(nextRotation);
+
+        //Check collision for basic rotation
+        if (!checkBlockCollision(rotatedBlock, block.getX(), block.getY())) {
+            block.setRotation(nextRotation);
+            return true;
+        }
+
+        //Run Offset checks
+        for (int[] offset : block.getKickOffsets(direction)) {
+            //Apply offsets (the offsets are written with +y going UP, so y is subtracted)
+            int newX = block.getX() + offset[0];
+            int newY = block.getY() - offset[1];
+
+            if (!checkBlockCollision(rotatedBlock, newX, newY)) {
+                block.setRotation(nextRotation);
+                block.setPosition(newX, newY);
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** Description: Check if any square of the block is above the top of the board */
+    public boolean isAboveBoard(Tetromino t) {
+        int [][] coords = t.getCoords();
+        int h = t.getPointY()+t.getHeight();
+        int w = t.getPointX()+t.getWidth();
+
+        for (int r = t.getPointY(); r < h; r++) {
+            for (int c = t.getPointX(); c < w; c++) {
+                if (coords[r][c] == 1 && t.getY() + r < 0) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     /** Description: When the block reaches the bottom, push block to the background of the grid */
-    public void moveBlockToBackground(Tetrominoe t) {
+    public void moveBlockToBackground(Tetromino t) {
         int [][] coords = t.getCoords();
         int h = t.getPointY()+t.getHeight();
         int w = t.getPointX()+t.getWidth();
@@ -99,30 +144,70 @@ public class Board {
         int xPos = t.getX();
         int yPos = t.getY();
 
-        Color color = t.getColour();
+        ShapeType shape = t.getShapeType();
 
         for (int r = t.getPointY(); r < h; r++) {
             for (int c = t.getPointX(); c < w; c++) {
                 if (coords[r][c] == 1) {
-                    if ((xPos + c >= 0 && xPos < gridColumns) &&
-                            yPos + (r+1) > 0 && yPos < gridRows) {
-                        this.setBackgroundColor(color, r + yPos, c + xPos);
+                    if ((xPos + c >= 0 && xPos + c < gridColumns) &&
+                            yPos + r >= 0 && yPos + r < gridRows) {
+                        this.setBackgroundShape(shape, r + yPos, c + xPos);
                     }
                 }
             }
         }
     }
 
+    /** Description: Clear every completed line on the board.
+     *  Return: The number of lines that were cleared
+     */
+    public int clearLines() {
+        boolean lineFilled;
+        int linesCleared = 0;
+
+        for (int r = gridRows - 1; r >= 0; r--) {
+            lineFilled = true;
+            for (int c = 0; c < gridColumns; c++) {
+                if (getBackgroundShape(r, c) == null) {
+                    lineFilled = false;
+                    break;
+                }
+            }
+            if (lineFilled) {
+                linesCleared++;
+                clearLine(r);
+                shiftDown(r);
+                clearLine(0); //Make sure top row is cleared when shifting down
+                r++;
+            }
+        }
+
+        return linesCleared;
+    }
+
+    /** Description: Check if there are no blocks left on the board (used for a Perfect Clear) */
+    public boolean isEmpty() {
+        for (int r = 0; r < gridRows; r++) {
+            for (int c = 0; c < gridColumns; c++) {
+                if (getBackgroundShape(r, c) != null) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
     /** CLEARING THE LINES */
-    public void clearLine(int r) {
+    private void clearLine(int r) {
         for (int i = 0; i < this.gridColumns; i++) {
-            this.setBackgroundColor(null, r, i);
+            this.setBackgroundShape(null, r, i);
         }
     }
-    public void shiftDown(int r) {
+    private void shiftDown(int r) {
         for (int row = r; row > 0; row--) {
             for (int col = 0; col < this.gridColumns; col++) {
-                this.setBackgroundColor(getBackgroundColor(row-1, col), row, col);
+                this.setBackgroundShape(getBackgroundShape(row-1, col), row, col);
             }
         }
     }

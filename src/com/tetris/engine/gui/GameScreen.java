@@ -3,6 +3,7 @@
  *
  * Author:      Simran Cheema
  * Date:        Summer 2023
+ * Updated:     Winter 2026
  *
  * Summary of File:
  *      This file contains code which creates the Java Swing GUI Interface
@@ -21,7 +22,6 @@ public class GameScreen {
 
     //Initialize Variables - JComponents
     private final JFrame gameFrame;
-    //private final JMenuBar gameScreenMenuBar;
     private final JLabel level;
     private final JLabel score;
     private final JLabel linesCleared;
@@ -42,7 +42,6 @@ public class GameScreen {
 
         //Initialize Game Components
         this.gameFrame = new JFrame("JTetris");
-        //this.gameScreenMenuBar = createGameScreenMenuBar();
         this.score = new JLabel();
         this.level = new JLabel();
         this.linesCleared = new JLabel();
@@ -65,9 +64,6 @@ public class GameScreen {
     private void initGameScreen() {
         //Layout of JFrame (GridBagLayout)
         this.gameFrame.setLayout(new GridBagLayout());
-
-        //Set the JMenuBar to the JFrame
-        //this.gameFrame.setJMenuBar(gameScreenMenuBar);
 
         //Set up the dimensions of the JLabels
         level.setPreferredSize(new Dimension(50, 10));
@@ -94,6 +90,7 @@ public class GameScreen {
         //this.gameFrame.pack();
 
         //Set the parameters of the GameFrame
+        this.gameFrame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
         this.gameFrame.setSize(OUTER_FRAME_DIMENSION);
         this.gameFrame.setVisible(true);
         this.gameFrame.setResizable(false);
@@ -170,9 +167,5 @@ public class GameScreen {
 
         glass.revalidate();
         glass.repaint();
-    }
-
-    private JMenuBar createGameScreenMenuBar() {
-        return null;
     }
 }

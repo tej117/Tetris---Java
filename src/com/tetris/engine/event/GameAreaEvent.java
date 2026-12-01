@@ -12,23 +12,23 @@
 
 package com.tetris.engine.event;
 
-import com.tetris.engine.model.tetrominoes.Tetrominoe;
+import com.tetris.engine.model.tetrominoes.Tetromino;
 
 /** GameAreaEvent Class -- GameEvent for GameArea  */
 public class GameAreaEvent extends GameEvent {
 
     //Initialize Variables
-    private final Tetrominoe currentBlock;
+    private final BlockSnapshot currentBlock;
     private final int theoreticalDropY;
 
     /** CONSTRUCTOR */
-    public GameAreaEvent(Tetrominoe block, int theoreticalDropY) {
-        this.currentBlock = block;
+    public GameAreaEvent(Tetromino block, int theoreticalDropY) {
+        this.currentBlock = new BlockSnapshot(block);
         this.theoreticalDropY = theoreticalDropY;
     }
 
     /** GETTER METHODS */
-    public Tetrominoe getBlock() {
+    public BlockSnapshot getBlock() {
         return currentBlock;
     }
     public int getTheoreticalDropY() {

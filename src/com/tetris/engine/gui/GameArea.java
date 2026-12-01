@@ -3,6 +3,7 @@
  *
  * Author:      Simran Cheema
  * Date:        Summer 2023
+ * Updated:     Winter 2026
  *
  * Summary of File:
  *      This file contains a JPanel Class called GameArea which draws the blocks falling, moving and landing.
@@ -11,11 +12,12 @@
 
 package com.tetris.engine.gui;
 
+import com.tetris.engine.event.BlockSnapshot;
 import com.tetris.engine.event.GameAreaEvent;
 import com.tetris.engine.event.GameEvent;
 import com.tetris.engine.event.GameEventListener;
 import com.tetris.engine.model.board.Board;
-import com.tetris.engine.model.tetrominoes.Tetrominoe;
+import com.tetris.engine.model.tetrominoes.Tetromino;
 
 import javax.swing.*;
 import java.awt.*;
@@ -24,7 +26,7 @@ import java.awt.*;
 public class GameArea extends JPanel implements GameEventListener {
 
     //Initialize Variables - Block Properties
-    private Tetrominoe block;
+    private BlockSnapshot block;
     private int theoreticalDropY;
 
     //Initialize Variables - Board Properties
@@ -36,7 +38,7 @@ public class GameArea extends JPanel implements GameEventListener {
     //Initialize Variables - Pause Screen (MAYBE move to a Controller)
     private JPanel pauseScreen;
 
-    /** CONSTRUCTOR -- Sets up the JPanel by defining size, border and all possible tetrominoes */
+    /** CONSTRUCTOR -- Sets up the JPanel by defining size, border and the pause screen */
     public GameArea() {
 
         this.block = null;
@@ -51,19 +53,19 @@ public class GameArea extends JPanel implements GameEventListener {
     }
 
     /** SETTER METHODS */
-    private void setBlock(Tetrominoe block) {
+    private void setBlock(BlockSnapshot block) {
         this.block = block;
     }
     private void setTheoreticalDropY(int theoreticalDropY) {
         this.theoreticalDropY = theoreticalDropY;
     }
 
-    /** Description: Pass in a Board and then store properties in this class */
+    /** Description: Pass in a Board and then store its size, and work out how many pixels each grid cell is */
     public void setBoardProperties(Board tetrisGrid) {
         this.tetrisGrid = tetrisGrid;
-        gridCellSize = tetrisGrid.getGridCellSize();
         gridColumns = tetrisGrid.getGridColumns();
         gridRows = tetrisGrid.getGridRows();
+        gridCellSize = GameScreen.BOARD_PANEL_DIMENSION.width / gridColumns;
     }
 
     /** Description: Create the pause screen JPanel */
@@ -72,6 +74,7 @@ public class GameArea extends JPanel implements GameEventListener {
         this.setLayout(new BorderLayout());
 
         JPanel panel = new JPanel(new BorderLayout());
+        panel.setOpaque(false); //Required for the translucent background to paint correctly
         panel.setBackground(new Color(0,0,0,125));
         panel.setPreferredSize(GameScreen.BOARD_PANEL_DIMENSION);
 
@@ -90,54 +93,22 @@ public class GameArea extends JPanel implements GameEventListener {
             this.revalidate();
         } else {
             this.remove(pauseScreen);
+            this.revalidate();
+            this.repaint();
         }
-    }
-
-    /** CLEARING LINES */
-    public int clearLines() {
-        boolean lineFilled;
-        int linesCleared = 0;
-
-        for (int r = gridRows - 1; r >= 0; r--) {
-            lineFilled = true;
-            for (int c = 0; c < gridColumns; c++) {
-                if (tetrisGrid.getBackgroundColor(r, c) == null) {
-                    lineFilled = false;
-                    break;
-                }
-            }
-            if (lineFilled) {
-                linesCleared++;
-                tetrisGrid.clearLine(r);
-                tetrisGrid.shiftDown(r);
-                tetrisGrid.clearLine(0); //Make sure top row is cleared when shifting down
-                r++;
-                repaint();
-            }
-        }
-
-        //Check if bottom row is NOT empty (AKA NOT a Perfect Clear)
-        for (int c = 0; c < gridColumns; c++) {
-            if (tetrisGrid.getBackgroundColor(gridRows-1, c)!= null) {
-                return linesCleared;
-            }
-        }
-
-        //Return Perfect Clear
-        return 8;
     }
 
     /** DRAW BLOCKS */
     private void drawBlock(Graphics g) {
         for (int row = block.getPointY(); row < block.getPointY()+block.getHeight(); row++) {
             for (int col = block.getPointX(); col < block.getPointX()+block.getWidth(); col++) {
-                if (block.getCoords()[row][col] == 1) {
+                if (block.isFilled(row, col)) {
                     if (block.getX() + col >= 0 && block.getX() < gridColumns &&
                             (block.getY() + (row+1) > 0 && block.getY() < gridRows)) {
                         int x = (block.getX() + col) * gridCellSize;
                         int y = (block.getY() + row) * gridCellSize;
 
-                        drawGridSquare(g, block.getColour(), x, y);
+                        drawGridSquare(g, ShapeColours.get(block.getShapeType()), x, y);
                     }
                 }
             }
@@ -146,13 +117,13 @@ public class GameArea extends JPanel implements GameEventListener {
     private void drawBackground(Graphics g) {
         for (int r = 0; r < gridRows; r++) {
             for (int c = 0; c < gridColumns; c++) {
-                Color color = tetrisGrid.getBackgroundColor(r, c);
+                Tetromino.ShapeType shape = tetrisGrid.getBackgroundShape(r, c);
 
-                if (color != null) {
+                if (shape != null) {
                     int x = c * gridCellSize;
                     int y = r * gridCellSize;
 
-                    drawGridSquare(g, color, x, y);
+                    drawGridSquare(g, ShapeColours.get(shape), x, y);
                 }
             }
         }
@@ -167,7 +138,7 @@ public class GameArea extends JPanel implements GameEventListener {
     private void drawTheoreticalDropPosition(Graphics g, int theoreticalDropY) {
         for (int row = block.getPointY(); row < block.getPointY()+block.getHeight(); row++) {
             for (int col = block.getPointX(); col < block.getPointX()+block.getWidth(); col++) {
-                if (block.getCoords()[row][col] == 1) {
+                if (block.isFilled(row, col)) {
                     if (block.getX() + col >= 0 && block.getX() < gridColumns &&
                             (theoreticalDropY + (row+1) > 0 && theoreticalDropY < gridRows)) {
                         int x = (block.getX() + col) * gridCellSize;
@@ -178,12 +149,6 @@ public class GameArea extends JPanel implements GameEventListener {
                 }
             }
         }
-    }
-
-    /** TESTING FUNCTIONS */
-    private void testWallKicks(int x, int y, Graphics g) {
-        tetrisGrid.setBackgroundColor(Color.BLACK, y, x);
-        drawGridSquare(g, Color.BLACK, x*gridCellSize, y*gridCellSize);
     }
 
     //NOTE: Read up on paintComponent

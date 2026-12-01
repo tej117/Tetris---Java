@@ -12,21 +12,21 @@
 
 package com.tetris.engine.event;
 
-import com.tetris.engine.model.tetrominoes.Tetrominoe;
+import com.tetris.engine.model.tetrominoes.Tetromino;
 
 /** HoldAreaEvent Class -- GameEvent for HoldArea  */
 public class HoldAreaEvent extends GameEvent {
 
     //Initialize Variables
-    private final Tetrominoe heldBlock;
+    private final BlockSnapshot heldBlock;
 
     /** CONSTRUCTOR */
-    public HoldAreaEvent(Tetrominoe heldBlock) {
-        this.heldBlock = heldBlock;
+    public HoldAreaEvent(Tetromino heldBlock) {
+        this.heldBlock = new BlockSnapshot(heldBlock);
     }
 
     /** GETTER METHODS */
-    public Tetrominoe getBlock() {
+    public BlockSnapshot getBlock() {
         return this.heldBlock;
     }
 }

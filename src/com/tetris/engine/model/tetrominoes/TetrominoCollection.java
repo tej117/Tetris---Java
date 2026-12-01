@@ -1,11 +1,12 @@
 /**
- * File:        TetrominoeCollection.java
+ * File:        TetrominoCollection.java
  *
  * Author:      Simran Cheema
  * Date:        Summer 2023
+ * Updated:     Winter 2026
  *
  * Summary of File:
- *      This file stores all the tetrominoe properties that remain static. It creates a hashmap,
+ *      This file stores all the tetromino properties that remain static. It creates an EnumMap,
  *      that keeps track of all the rotation coordinates for each block, alongside the width, height, x and y
  *      coordinates, which are needed for collision detection.
  *
@@ -13,20 +14,12 @@
 
 package com.tetris.engine.model.tetrominoes;
 
-import java.util.HashMap;
+import java.util.EnumMap;
 
-/** TetrominoeCollection Class -- Stores all STATIC tetrominoe properties */
-public class TetrominoeCollection {
+/** TetrominoCollection Class -- Stores all STATIC tetromino properties */
+public class TetrominoCollection {
 
     //Initialize Static Variables
-    public final static Tetrominoe.ShapeType ISHAPE = Tetrominoe.ShapeType.IShape;
-    public final static Tetrominoe.ShapeType JSHAPE = Tetrominoe.ShapeType.JShape;
-    public final static Tetrominoe.ShapeType LSHAPE = Tetrominoe.ShapeType.LShape;
-    public final static Tetrominoe.ShapeType OSHAPE = Tetrominoe.ShapeType.OShape;
-    public final static Tetrominoe.ShapeType SSHAPE = Tetrominoe.ShapeType.SShape;
-    public final static Tetrominoe.ShapeType TSHAPE = Tetrominoe.ShapeType.TShape;
-    public final static Tetrominoe.ShapeType ZSHAPE = Tetrominoe.ShapeType.ZShape;
-
     private final static int[][] ICOORDS =     {{0, 0, 0, 0},
                                                 {1, 1, 1, 1},
                                                 {0, 0, 0, 0},
@@ -87,41 +80,42 @@ public class TetrominoeCollection {
                     {{1, 0}, {-2, 0}, {1, 2}, {-2, -1}}
             }};
 
-    //Hashmap that stores all tetrominoe properties (rotation) for each block type
-    public static final HashMap<String, HashMap<Integer, TetrominoeProperties>>
+    //Map that stores all tetromino properties for each block type. The array holds the 4 rotations (index = rotation)
+    //NOTE: This must stay BELOW the coords arrays above, since static variables are set up in the order they are written
+    public static final EnumMap<Tetromino.ShapeType, TetrominoProperties[]>
                           TETROMINOES_PROPERTIES  = initTetrisBlockProperties();
 
-    /** CONSTRUCTOR - CANNOT BE INISTANTIATED */
-    private TetrominoeCollection() {
-        throw new RuntimeException(("You cannot instantiate me!"));
+    /** CONSTRUCTOR - CANNOT BE INSTANTIATED */
+    private TetrominoCollection() {
+        throw new AssertionError("TetrominoCollection cannot be instantiated");
     }
 
-    /** Description: Creates and returns a hashmap which contains all rotation properties
+    /** Description: Creates and returns a map which contains all rotation properties
      *               for every single block.
      */
-    private static HashMap<String, HashMap<Integer, TetrominoeProperties>>
+    private static EnumMap<Tetromino.ShapeType, TetrominoProperties[]>
                     initTetrisBlockProperties() {
-        final HashMap<String, HashMap<Integer, TetrominoeProperties>>
-                tetrominoesProperties = new HashMap<>();
+        final EnumMap<Tetromino.ShapeType, TetrominoProperties[]>
+                tetrominoesProperties = new EnumMap<>(Tetromino.ShapeType.class);
 
-        tetrominoesProperties.put("I", initRotationProperties(ICOORDS));
-        tetrominoesProperties.put("J", initRotationProperties(JCOORDS));
-        tetrominoesProperties.put("L", initRotationProperties(LCOORDS));
-        tetrominoesProperties.put("O", initRotationProperties(OCOORDS));
-        tetrominoesProperties.put("S", initRotationProperties(SCOORDS));
-        tetrominoesProperties.put("T", initRotationProperties(TCOORDS));
-        tetrominoesProperties.put("Z", initRotationProperties(ZCOORDS));
+        tetrominoesProperties.put(Tetromino.ShapeType.I_SHAPE, initRotationProperties(ICOORDS));
+        tetrominoesProperties.put(Tetromino.ShapeType.J_SHAPE, initRotationProperties(JCOORDS));
+        tetrominoesProperties.put(Tetromino.ShapeType.L_SHAPE, initRotationProperties(LCOORDS));
+        tetrominoesProperties.put(Tetromino.ShapeType.O_SHAPE, initRotationProperties(OCOORDS));
+        tetrominoesProperties.put(Tetromino.ShapeType.S_SHAPE, initRotationProperties(SCOORDS));
+        tetrominoesProperties.put(Tetromino.ShapeType.T_SHAPE, initRotationProperties(TCOORDS));
+        tetrominoesProperties.put(Tetromino.ShapeType.Z_SHAPE, initRotationProperties(ZCOORDS));
 
         return tetrominoesProperties;
     }
 
     /** Description: Grabs Rotation properties (coords, maxWidth, maxHeight, leftMostX, topMostY) for each rotation
-     *               which are four in total. Returns a hash map.
+     *               which are four in total. Returns an array where the index is the rotation.
      */
-    private static HashMap<Integer, TetrominoeProperties> initRotationProperties(int[][] coords) {
-        // Integer - The rotation number starting from 0 and going clockwise (0-1-2-3)
-        // TetrominoeProperties - Wrapper function that contains matrix information of the rotation.
-        final HashMap<Integer, TetrominoeProperties> rotationProperties = new HashMap<>();
+    private static TetrominoProperties[] initRotationProperties(int[][] coords) {
+        // Array index - The rotation number starting from 0 and going clockwise (0-1-2-3)
+        // TetrominoProperties - Wrapper function that contains matrix information of the rotation.
+        final TetrominoProperties[] rotationProperties = new TetrominoProperties[4];
 
         int matrixSize = coords.length;
 
@@ -129,20 +123,22 @@ public class TetrominoeCollection {
         int[][] tempCoords = new int[matrixSize][matrixSize];
         clone2DSquareArray(matrixSize, coords,tempCoords);
 
-        // Put properties into hash map of each rotation
-        rotationProperties.put(0, new TetrominoeProperties(tempCoords, getMaxWidth(tempCoords), getMaxHeight(tempCoords),
-                                                            getLeftMostX(tempCoords), getTopMostY(tempCoords)));
-        rotationProperties.put(3, rotateMatrix(tempCoords));
-        rotationProperties.put(2, rotateMatrix(tempCoords));
-        rotationProperties.put(1, rotateMatrix(tempCoords));
+        // Put properties of each rotation into the array
+        // NOTE: rotateMatrix turns tempCoords 90 degrees ANTI-clockwise each time it is called, which is why
+        //       the rotations get filled in backwards (3, then 2, then 1)
+        rotationProperties[0] = new TetrominoProperties(tempCoords, getMaxWidth(tempCoords), getMaxHeight(tempCoords),
+                                                            getLeftMostX(tempCoords), getTopMostY(tempCoords));
+        rotationProperties[3] = rotateMatrix(tempCoords);
+        rotationProperties[2] = rotateMatrix(tempCoords);
+        rotationProperties[1] = rotateMatrix(tempCoords);
 
         return rotationProperties;
     }
 
     /** Description: Rotates matrix, grabs the matrix properties and returns it using the
-     *               wrapper class TetrominoeProperties.
+     *               wrapper class TetrominoProperties.
      */
-    private static TetrominoeProperties rotateMatrix(int[][] coords) {
+    private static TetrominoProperties rotateMatrix(int[][] coords) {
         int matrixSize = coords.length;
 
         //Reverse every row
@@ -167,7 +163,7 @@ public class TetrominoeCollection {
             }
         }
 
-        return new TetrominoeProperties(coords, getMaxWidth(coords), getMaxHeight(coords),
+        return new TetrominoProperties(coords, getMaxWidth(coords), getMaxHeight(coords),
                                         getLeftMostX(coords), getTopMostY(coords));
     }
 
